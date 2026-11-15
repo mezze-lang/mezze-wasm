@@ -25,7 +25,7 @@
 #
 # Because wasm cannot represent strings/records/lists/variants natively, the codec
 # surface (`mezze_wasm::codec`) is limited to scalar numeric encode/decode.
-use std::polyglot::core::{ InteropError, Polyglot, Runtime, Foreign, lift }
+use std::polyglot::core::{ InteropError, Polyglot, Runtime, Foreign }
 
 ## Opaque handle to a wasm module instance or exported value (function, memory,
 ## global). Wraps the public `Foreign` handle (never the internal native
@@ -37,7 +37,7 @@ pub newtype WasmForeign = Foreign
 ## instantiated module's `exports` namespace — every export is reachable via
 ## `get_export` / `call_export`.
 effect Wasm where {
-  load_module: { bytes: Bytes, name: Str } -> Result WasmForeign InteropError <Wasm>,
+  load_module: { bytes: Bytes, name: Str } -> WasmForeign <Wasm>,
 }
 
 ## Default WebAssembly host — routes through the ambient Truffle Env's GraalWasm
@@ -51,15 +51,13 @@ impl Wasm for GraalWasm where {
   ## chain directly on the foreign; `lift` materializes the single `Result` the
   ## entry point promises (an error anywhere in the chain surfaces at the `lift`).
   load_module = { bytes, name } -> perform Runtime in
-    lift {
-      on = Polyglot.read_member {
+    Polyglot.read_member {
         on = Polyglot.instantiate {
           on = Polyglot.eval_bytes { lang = "wasm", bytes = bytes, name = name },
           args = [],
         },
         name = "exports",
       },
-    },
 }
 
 ## Sandboxed WebAssembly host — the SAME `Wasm` effect as `GraalWasm`, but the module
@@ -76,15 +74,13 @@ impl Wasm for GraalWasmWith { config: { allow_io: Bool, allow_native: Bool, allo
     let _ = perform Runtime in Polyglot.close_context { ctx = scope }
     {},
   load_module = { bytes, name } -> perform Runtime in
-    lift {
-      on = Polyglot.read_member {
+    Polyglot.read_member {
         on = Polyglot.instantiate {
           on = Polyglot.eval_bytes_in { ctx = scope, bytes = bytes, name = name },
           args = [],
         },
         name = "exports",
       },
-    },
 }
 
 ## Default `Context.Builder` policy for `GraalWasmWith` — PERMISSIVE (matches ambient
@@ -145,58 +141,6 @@ impl WasmForeign where {
   ## error (an out-of-range export, a failed memory write). Surfaces a FLUENT
   ## producer's success without extracting a value — `mem.memory_write{}.check{}`.
   check     = { it } -> perform Runtime in Polyglot.check { on = it },
-}
-
-## Chainable inherent methods on `Result WasmForeign InteropError` — the return
-## type of every fallible operation above — so a pipeline reads as a flat chain
-##
-##     Wasm.load_module { bytes = wasm, name = "add" }
-##       .get_export { name = "add" }
-##       .call { args = [from_int { val = 2 }, from_int { val = 3 }] }
-##       .int {}
-##
-## with no `match` between steps. On `Ok` it delegates to the underlying
-## `WasmForeign`; on `Err` it propagates unchanged. The generic `impl Result 'a 'e`
-## (map / get_or / flat_map / …) still applies on top.
-impl Result WasmForeign InteropError where {
-  # ---- producer verbs: the bare `WasmForeign` form yields an error-carrying
-  # foreign, so on `Ok` we `lift` that foreign back into a `Result` (the chain
-  # stays a `Result` for the next step); on `Err` the earlier error propagates. ----
-  get_export = { it, name } -> match it is
-    Ok  { val = f } -> perform Runtime in lift { on = f.get_export { name = name } }
-    Err { error }   -> Err { error = error },
-  call = { it, args } -> match it is
-    Ok  { val = f } -> perform Runtime in lift { on = f.call { args = args } }
-    Err { error }   -> Err { error = error },
-  call_export = { it, name, args } -> match it is
-    Ok  { val = f } -> perform Runtime in lift { on = f.call_export { name = name, args = args } }
-    Err { error }   -> Err { error = error },
-  memory_write = { it, offset, bytes } -> match it is
-    Ok  { val = f } -> perform Runtime in lift { on = f.memory_write { offset = offset, bytes = bytes } }
-    Err { error }   -> Err { error = error },
-  # ---- crossing verbs: the bare form ALREADY yields a `Result X InteropError`,
-  # so on `Ok` we forward it verbatim (no extra `Ok {}` wrap); `Err` propagates. ----
-  memory_read = { it, offset, length } -> match it is
-    Ok  { val = f } -> f.memory_read { offset = offset, length = length }
-    Err { error }   -> Err { error = error },
-  memory_size = { it } -> match it is
-    Ok  { val = f } -> f.memory_size {}
-    Err { error }  -> Err { error = error },
-  int = { it } -> match it is
-    Ok  { val = f } -> f.int {}
-    Err { error }  -> Err { error = error },
-  float = { it } -> match it is
-    Ok  { val = f } -> f.float {}
-    Err { error }  -> Err { error = error },
-  is_null = { it } -> match it is
-    Ok  { val = f } -> f.is_null {}
-    Err { error }  -> Err { error = error },
-  type_name = { it } -> match it is
-    Ok  { val = f } -> f.type_name {}
-    Err { error }  -> Err { error = error },
-  check = { it } -> match it is
-    Ok  { val = f } -> f.check {}
-    Err { error }  -> Err { error = error },
 }
 
 ## Constructors — lift a Mezze numeric primitive into a WasmForeign so it can be

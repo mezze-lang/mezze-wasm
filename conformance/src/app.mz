@@ -7,7 +7,9 @@
 #   1. TYPE-LEVEL (mez check, no guest runtime). `verb_coverage` references
 #      every WasmForeign verb and both numeric constructors; `main` calls each
 #      crossing verb on a Result-typed receiver. The whole surface AND the
-#      `impl Result WasmForeign InteropError` mirror must compile — a producer
+#      shape. There is NO `Result` mirror any more: the verbs live on
+#      WasmForeign alone, an entry point yields a bare error-carrying
+#      foreign, and the error surfaces once at a crossing verb.
 #      verb that forgets `lift` cannot launder a bare foreign into a Result
 #      (the toolchain's #22 gate). So `mez check` alone is a conformance gate.
 #
