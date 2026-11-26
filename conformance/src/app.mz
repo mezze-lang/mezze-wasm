@@ -28,18 +28,18 @@ use std::int
 let verb_coverage: { x: WasmForeign } -> {}
   = { x } -> do
     # producer verbs — bare WasmForeign -> WasmForeign (chainable)
-    let _ = x.get_export { name = "e" }
-    let _ = x.call { args = [x] }
-    let _ = x.call_export { name = "e", args = [x] }
-    let _ = x.memory_write { offset = 0, bytes = bytes::empty {} }
+    x.get_export { name = "e" }
+    x.call { args = [x] }
+    x.call_export { name = "e", args = [x] }
+    x.memory_write { offset = 0, bytes = bytes::empty {} }
     # crossing verbs — WasmForeign -> Result ... InteropError
-    let _ = x.memory_read { offset = 0, length = 0 }
-    let _ = x.memory_size {}
-    let _ = x.int {}
-    let _ = x.float {}
-    let _ = x.is_null {}
-    let _ = x.type_name {}
-    let _ = x.check {}
+    x.memory_read { offset = 0, length = 0 }
+    x.memory_size {}
+    x.int {}
+    x.float {}
+    x.is_null {}
+    x.type_name {}
+    x.check {}
     {}
 
 ## Constructor coverage — wasm's numeric-only lift surface.
@@ -58,12 +58,12 @@ let module_bytes: {} -> Bytes = {} -> match bytes::from_hex { s = "$(module_hex)
 ## ── Layer 2: behavioural checks ─────────────────────────────────────────────
 let pass: { label: Str } -> Int <Log>
   = { label } -> do
-    let _ = println { msg = "  ok    $(label)" }
+    println { msg = "  ok    $(label)" }
     0
 
 let fail: { label: Str, detail: Str } -> Int <Log>
   = { label, detail } -> do
-    let _ = println { msg = "  FAIL  $(label): $(detail)" }
+    println { msg = "  FAIL  $(label): $(detail)" }
     1
 
 let want_int: { label: Str, got: Result Int InteropError, want: Int } -> Int <Log>
@@ -140,24 +140,24 @@ let behavioural: { wasm_bytes: Bytes } -> Int <Wasm, Log, *>
     int::add { l = s5, r = g }
 
 let main = {} -> perform Console in perform SystemProcess in do
-  let _ = println { msg = "== mezze-wasm conformance ==" }
-  let _ = println { msg = "" }
+  println { msg = "== mezze-wasm conformance ==" }
+  println { msg = "" }
   let wasm_bytes = module_bytes {}
 
-  let _ = println { msg = "GraalWasm (ambient):" }
+  println { msg = "GraalWasm (ambient):" }
   let ambient =
     perform GraalWasm in do
       behavioural { wasm_bytes = wasm_bytes }
 
-  let _ = println { msg = "" }
-  let _ = println { msg = "GraalWasmWith (sandbox boot, permissive defaults):" }
+  println { msg = "" }
+  println { msg = "GraalWasmWith (sandbox boot, permissive defaults):" }
   let sandboxed =
     perform GraalWasmWith { config = wasm_defaults } in do
       behavioural { wasm_bytes = wasm_bytes }
 
   let total = int::add { l = ambient, r = sandboxed }
-  let _ = println { msg = "" }
+  println { msg = "" }
   if total == 0 then println { msg = "== all conformance checks passed ==" }
   else do
-    let _ = println { msg = "== CONFORMANCE FAILED: $(int::to_str { n = total }) check(s) ==" }
+    println { msg = "== CONFORMANCE FAILED: $(int::to_str { n = total }) check(s) ==" }
     exit { code = 1 }

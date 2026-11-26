@@ -71,7 +71,7 @@ impl Wasm for GraalWasm where {
 impl Wasm for GraalWasmWith { config: { allow_io: Bool, allow_native: Bool, allow_create_thread: Bool, allow_create_process: Bool, allow_host_class_loading: Bool, allow_host_lookup: Bool, allow_polyglot_access: Bool } } where {
   initialize_scope = {} -> perform Runtime in Polyglot.open_context { lang = "wasm", config = config },
   finalize_scope = {} -> do
-    let _ = perform Runtime in Polyglot.close_context { ctx = scope }
+    perform Runtime in Polyglot.close_context { ctx = scope }
     {},
   load_module = { bytes, name } -> perform Runtime in
     Polyglot.read_member {
