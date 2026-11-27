@@ -77,12 +77,12 @@ impl EncodeScalar for WasmC having 'out = WasmForeign where {
 ## (it performs <Polyglot>); a probe that errors just yields "unknown".
 let tname: { f: WasmForeign } -> Str <...> = { f } -> match f.type_name {} is
   Ok { val = t } -> t
-  Err { error = _ } -> "unknown"
+  Err { ... } -> "unknown"
 
 impl DecodeScalar for WasmC having 'in = WasmForeign where {
   decode_int = { it, val, ctx } -> match val.int{} is
     Ok { val = n } -> Ok { val = n }
-    Err { error = _ } -> decode_error {
+    Err { ... } -> decode_error {
       path = ctx.path,
       message = "Expected Foreign coercible to Int",
       expected = "Int",
@@ -90,7 +90,7 @@ impl DecodeScalar for WasmC having 'in = WasmForeign where {
     },
   decode_float = { it, val, ctx } -> match val.float{} is
     Ok { val = n } -> Ok { val = n }
-    Err { error = _ } -> decode_error {
+    Err { ... } -> decode_error {
       path = ctx.path,
       message = "Expected Foreign coercible to Float",
       expected = "Float",
@@ -104,7 +104,7 @@ impl DecodeScalar for WasmC having 'in = WasmForeign where {
   },
   decode_bool = { it, val, ctx } -> match val.int{} is
     Ok { val = n } -> Ok { val = if n == 0 then False else True }
-    Err { error = _ } -> decode_error {
+    Err { ... } -> decode_error {
       path = ctx.path,
       message = "Expected Foreign coercible to i32 0/1",
       expected = "Bool",
@@ -119,7 +119,7 @@ impl DecodeScalar for WasmC having 'in = WasmForeign where {
         expected = "Frac",
         found = Some { val = tname { f = val } },
       }
-    Err { error = _ } -> decode_error {
+    Err { ... } -> decode_error {
       path = ctx.path,
       message = "Expected Foreign coercible to Frac",
       expected = "Frac",
@@ -140,7 +140,7 @@ impl DecodeScalar for WasmC having 'in = WasmForeign where {
         expected = "Char",
         found = Some { val = "out-of-range integer" },
       }
-    Err { error = _ } -> decode_error {
+    Err { ... } -> decode_error {
       path = ctx.path,
       message = "Expected Foreign coercible to i32 code point",
       expected = "Char",
@@ -155,7 +155,7 @@ impl DecodeScalar for WasmC having 'in = WasmForeign where {
         expected = "Nat",
         found = Some { val = "negative integer" },
       }
-    Err { error = _ } -> decode_error {
+    Err { ... } -> decode_error {
       path = ctx.path,
       message = "Expected Foreign coercible to Nat",
       expected = "Nat",

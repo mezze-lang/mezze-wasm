@@ -71,24 +71,24 @@ let want_int: { label: Str, got: Result Int InteropError, want: Int } -> Int <Lo
     Ok { val = n } ->
       if n == want then pass { label = label }
       else fail { label = label, detail = "got $(int::to_str { n = n }), want $(int::to_str { n = want })" }
-    Err { error = _ } -> fail { label = label, detail = "guest error" }
+    Err { ... } -> fail { label = label, detail = "guest error" }
 
 let want_str: { label: Str, got: Result Str InteropError, want: Str } -> Int <Log>
   = { label, got, want } -> match got is
     Ok { val = s } ->
       if s == want then pass { label = label }
       else fail { label = label, detail = "got '$(s)', want '$(want)'" }
-    Err { error = _ } -> fail { label = label, detail = "guest error" }
+    Err { ... } -> fail { label = label, detail = "guest error" }
 
 let want_ok: { label: Str, got: Result {} InteropError } -> Int <Log>
   = { label, got } -> match got is
-    Ok { val = _ } -> pass { label = label }
-    Err { error = _ } -> fail { label = label, detail = "expected Ok, got Err" }
+    Ok { ... } -> pass { label = label }
+    Err { ... } -> fail { label = label, detail = "expected Ok, got Err" }
 
 let want_err: { label: Str, got: Result Int InteropError } -> Int <Log>
   = { label, got } -> match got is
-    Ok { val = _ } -> fail { label = label, detail = "expected Err, got Ok" }
-    Err { error = _ } -> pass { label = label }
+    Ok { ... } -> fail { label = label, detail = "expected Err, got Ok" }
+    Err { ... } -> pass { label = label }
 
 ## Arithmetic exports + linear-memory round-trip + the error model, parameterised
 ## over the active `Wasm` handler so the SAME battery runs under `GraalWasm` and
