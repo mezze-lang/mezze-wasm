@@ -1,6 +1,6 @@
 [package]
 name    = "mezze-wasm"
-version = "0.4.0"
+version = "0.5.0"
 
 # Two library entry points, both re-exported to consumers via the
 # package's snake_case module name `mezze_wasm`:
@@ -28,6 +28,11 @@ version = "0.4.0"
 # there via `Wasm.load_file { path = ".deps/wasm/<name>.wasm", ... }`.
 # Users who vendor `.wasm` files locally skip `packages` entirely —
 # nothing runs, no install phase, direct load-by-path works.
+#
+# mez knows no language: anything it does for wasm is declared here. GraalWasm
+# needs no context option, launcher or eval wrapper, so this provider declares
+# none (`[polyglot.provider.options]` etc. — see mez's `ProviderSection`);
+# a user's `[polyglot.wasm.options]` still reach the context as `wasm.<Key>`.
 [polyglot.provider]
 language      = "wasm"
 install       = "mkdir -p {dest} && for u in {packages}; do url=${u%%#*}; curl -fL --retry 3 -o {dest}/$(basename \"$url\") \"$url\"; done"
