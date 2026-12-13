@@ -16,7 +16,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 MEZ="${MEZ:-../../mezze/cli/build/install/mez/bin/mez}"
-export MEZZE_HOME="${MEZZE_HOME-}"
+unset MEZZE_HOME
 
 echo "→ mez sync"
 "$MEZ" sync
